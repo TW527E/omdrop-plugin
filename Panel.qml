@@ -192,6 +192,7 @@ Panel {
   Component.onCompleted: {
     seenUntil = EveryBar.join(root)
     refreshReceived()
+    refreshStatus()
   }
   Component.onDestruction: EveryBar.leave(root)
 
@@ -1461,12 +1462,13 @@ Panel {
   // while the open panel waits for the radio to come up, so it shows us
   // visible soon after; otherwise every 10 s, since each poll is a few dozen
   // processes and the panel's own commands ask for a fresh status when they
-  // finish.
+  // finish. Only poll while the panel is open or AirDrop is active so an idle
+  // bar widget spawns no background processes.
   Timer {
     interval: root.opened && root.receiving && root.visibility !== 1 ? 3000 : 10000
     repeat: true
-    running: true
-    triggeredOnStart: true
+    running: root.opened || root.receiving || root.busy || root.settling || sendProc.running
+    triggeredOnStart: false
     // A timed poll changes nothing, so one already in flight answers it.
     onTriggered: if (!statusProc.running) statusProc.running = true
   }
